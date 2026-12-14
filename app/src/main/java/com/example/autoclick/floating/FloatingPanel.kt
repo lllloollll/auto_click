@@ -36,7 +36,8 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun FloatingPanel(
     onClose: () -> Unit,
-    onDrag: (Float, Float) -> Unit
+    onDrag: (Float, Float) -> Unit,
+    onRegionClick:()-> Unit
 ) {
 
     var expanded by remember {
@@ -194,7 +195,7 @@ fun FloatingPanel(
 
                 OutlinedButton(
                     onClick = {
-                        // 下一阶段实现区域选择
+                        onRegionClick()
                     },
                     modifier = Modifier.weight(1f)
                 ) {

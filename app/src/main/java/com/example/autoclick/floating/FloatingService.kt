@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.PixelFormat
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -22,15 +23,22 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import kotlin.math.abs
+import com.example.autoclick.model.RegionData
 
 
 class FloatingService : LifecycleService() {
+    private val TAG = "FloatingService"
     private lateinit var windowManager: WindowManager
 
     private var floatingView: View? = null
 
     private lateinit var windowParams: WindowManager.LayoutParams
     private lateinit var savedStateOwner: FloatingSavedStateOwner
+    // 当前选中的区域
+    private var selectedRegion: RegionData? = null
+
+    // 区域选择窗口
+    private var regionSelectionOverlay: RegionSelectionOverlay? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -54,7 +62,8 @@ class FloatingService : LifecycleService() {
                     },
                     onDrag = { dx, dy ->
                         updatePosition(dx, dy)
-                    }
+                    },
+                    onRegionClick = { showRegionSelection() }
                 )
             }
         }
@@ -158,6 +167,47 @@ class FloatingService : LifecycleService() {
         })
     }
 
+    /**
+     * 打开区域选择界面
+     */
+    private fun showRegionSelection() {
+        if (regionSelectionOverlay?.isShowing() == true) {
+            return
+        }
+
+        regionSelectionOverlay = RegionSelectionOverlay(
+            context = this,
+            lifecycleOwner = this@FloatingService,
+            savedStateOwner = savedStateOwner,
+            onConfirm = { region ->
+
+                selectedRegion = region
+
+                Log.i(
+                    TAG,
+                    """
+                区域选择成功：
+                left=${region.left}
+                top=${region.top}
+                right=${region.right}
+                bottom=${region.bottom}
+                width=${region.width}
+                height=${region.height}
+                """.trimIndent()
+                )
+
+            },
+            onCancel = {
+                Log.i(
+                    "RegionSelection",
+                    "取消选择区域"
+                )
+            }
+        )
+
+        regionSelectionOverlay?.show()
+    }
+
     override fun onDestroy() {
         floatingView?.let { view ->
             if (view.isAttachedToWindow) {
@@ -169,6 +219,8 @@ class FloatingService : LifecycleService() {
         if (::savedStateOwner.isInitialized){
             savedStateOwner.destroy()
         }
+        regionSelectionOverlay?.dismiss()
+        regionSelectionOverlay = null
         super.onDestroy()
     }
 
