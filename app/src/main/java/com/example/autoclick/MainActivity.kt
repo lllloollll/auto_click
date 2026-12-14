@@ -1,18 +1,25 @@
 package com.example.autoclick
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.example.autoclick.floating.FloatingService
 import com.example.autoclick.shizuku.ShizukuCallback
 import com.example.autoclick.shizuku.ShizukuManager
 import com.example.autoclick.shizuku.ShizukuState
@@ -51,12 +58,16 @@ class MainActivity : ComponentActivity() {
         setContent {
             AutoClickTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier
-                            .padding(innerPadding)
-                            .clickable { connectShizuku() }
-                    )
+                    Column {
+                        Greeting(
+                            name = "Android",
+                            modifier = Modifier
+                                .padding(innerPadding)
+                                .clickable { connectShizuku() }
+                        )
+
+                        Button(onClick = { checkOverlayPermission() }, content = { Text("Start") })
+                    }
                 }
             }
         }
@@ -64,13 +75,11 @@ class MainActivity : ComponentActivity() {
 
     protected override fun onStart() {
         super.onStart()
-
         shizukuManager.addCallback(shizukuCallback)
     }
 
     protected override fun onStop() {
         super.onStop()
-
         shizukuManager.removeCallback(shizukuCallback)
     }
 
@@ -86,6 +95,44 @@ class MainActivity : ComponentActivity() {
         }
 
         Log.i(TAG, "Shizuku ready")
+    }
+
+    private  val REQUEST_OVERLAY: Int = 1001
+
+    private fun checkOverlayPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            if (!Settings.canDrawOverlays(this)) {
+                val intent = Intent(
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:" + getPackageName())
+                )
+
+                startActivityForResult(intent, REQUEST_OVERLAY)
+            } else {
+                startFloatingService()
+            }
+        } else {
+            startFloatingService()
+        }
+    }
+
+    private fun startFloatingService() {
+        val intent: Intent = Intent(this, FloatingService::class.java)
+
+        startService(intent)
+    }
+
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+
+        if (requestCode == REQUEST_OVERLAY) {
+            if (Settings.canDrawOverlays(this)) {
+                startFloatingService()
+            }
+        }
     }
 }
 
