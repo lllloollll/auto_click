@@ -304,8 +304,8 @@ class FloatingService : LifecycleService() {
             refreshPanel()
             return
         }
-        if (intervalMs < 50L) {
-            panelError = "间隔至少为 50 ms"
+        if (intervalMs < 0L) {
+            panelError = "间隔不能小于 0 ms"
             errorState.value = panelError
             refreshPanel()
             return
@@ -367,19 +367,34 @@ class FloatingService : LifecycleService() {
         runningState.value = true
         val session = ++clickSession
         refreshPanel()
-        clickTask = clickExecutor.scheduleWithFixedDelay({
-            if (!running || session != clickSession) return@scheduleWithFixedDelay
-            val x = Random.nextInt(region.left, region.right)
-            val y = Random.nextInt(region.top, region.bottom)
+        scheduleNextClick(session, region, intervalMs)
+    }
+
+    /** 每次点击完成后再安排下一次，避免 Binder 慢于设定间隔时堆积点击任务。 */
+    private fun scheduleNextClick(session: Int, region: RegionData, durationMs: Long) {
+        if (!running || session != clickSession) return
+        val delayMs = when {
+            durationMs == 0L -> 0L
+            durationMs > 3000L -> Random.nextLong(durationMs, durationMs + 3001L)
+            else -> durationMs
+        }
+        clickTask = clickExecutor.schedule({
+            if (!running || session != clickSession) return@schedule
             try {
+                val x = Random.nextInt(region.left, region.right)
+                val y = Random.nextInt(region.top, region.bottom)
                 val binder = clickBinder ?: throw IllegalStateException("Shizuku 服务尚未连接")
                 binder.tap(x, y)
                 mainHandler.post {
-                    if (session != clickSession) return@post
+                    if (session != clickSession || !running) return@post
                     clickCount++
                     clickCountState.intValue = clickCount
-                    if (targetCount > 0 && clickCount >= targetCount) stopClicking()
-                    else refreshPanel()
+                    if (targetCount > 0 && clickCount >= targetCount) {
+                        stopClicking()
+                    } else {
+                        refreshPanel()
+                        scheduleNextClick(session, region, durationMs)
+                    }
                 }
             } catch (e: Exception) {
                 mainHandler.post {
@@ -390,7 +405,7 @@ class FloatingService : LifecycleService() {
                     }
                 }
             }
-        }, 0L, intervalMs, TimeUnit.MILLISECONDS)
+        }, delayMs, TimeUnit.MILLISECONDS)
     }
 
     private fun stopClicking() {
