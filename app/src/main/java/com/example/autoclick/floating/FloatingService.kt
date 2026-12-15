@@ -37,6 +37,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.geometry.Offset
 
 
 class FloatingService : LifecycleService() {
@@ -139,6 +140,7 @@ class FloatingService : LifecycleService() {
             setContent {
                 FloatingPanel(
                     onClose = { stopClicking(); stopSelf() },
+                    onExpandedChange = ::setPanelFocusable,
                     onDrag = { dx, dy ->
                         updatePosition(dx, dy)
                     },
@@ -169,6 +171,11 @@ class FloatingService : LifecycleService() {
             PixelFormat.TRANSLUCENT
         ).apply {
 
+            // 折叠态不抢占宿主应用焦点；展开态动态移除此标志，输入框才可连接 IME。
+            flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+
             gravity = Gravity.TOP or Gravity.START
 
             x = 30
@@ -179,6 +186,25 @@ class FloatingService : LifecycleService() {
             composeView,
             windowParams
         )
+    }
+
+    private fun setPanelFocusable(expanded: Boolean) {
+        val view = floatingView ?: return
+        if (!view.isAttachedToWindow) return
+
+        windowParams.flags = if (expanded) {
+            windowParams.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
+        } else {
+            windowParams.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+        }
+        windowManager.updateViewLayout(view, windowParams)
+        if (expanded) {
+            // 让窗口先成为可聚焦窗口，随后 Compose TextField 的点击才能把焦点交给输入法。
+            view.isFocusableInTouchMode = true
+            view.requestFocus()
+        } else {
+            view.clearFocus()
+        }
     }
 
     private fun updatePosition(dx: Float, dy: Float) {
@@ -264,6 +290,7 @@ class FloatingService : LifecycleService() {
             context = this,
             lifecycleOwner = this@FloatingService,
             savedStateOwner = savedStateOwner,
+            promptPosition = Offset(windowParams.x.toFloat(), windowParams.y.toFloat()),
             onConfirm = { region ->
 
                 selectedRegion = region

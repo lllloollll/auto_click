@@ -33,6 +33,7 @@ class RegionSelectionOverlay(
     private val context: Context,
     private val lifecycleOwner: LifecycleOwner,
     private val savedStateOwner: SavedStateRegistryOwner,
+    private val promptPosition: Offset,
     private val onConfirm: (RegionData) -> Unit,
     private val onCancel: () -> Unit
 ) {
@@ -65,6 +66,7 @@ class RegionSelectionOverlay(
                         x = origin[0].toFloat(),
                         y = origin[1].toFloat()
                     ),
+                    promptPosition = promptPosition,
                     onConfirm = { region ->
                         dismiss()
                         onConfirm(region)

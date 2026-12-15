@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun FloatingPanel(
     onClose: () -> Unit,
+    onExpandedChange: (Boolean) -> Unit,
     onDrag: (Float, Float) -> Unit,
     onRegionClick: () -> Unit,
     regionLabel: String,
@@ -44,7 +45,10 @@ fun FloatingPanel(
             modifier = Modifier
                 .size(56.dp)
                 .background(Color(0xFF2563EB), CircleShape)
-                .clickable { expanded = true }
+                .clickable {
+                    expanded = true
+                    onExpandedChange(true)
+                }
                 .pointerInput(Unit) {
                     detectDragGestures { change, dragAmount ->
                         change.consume()
@@ -68,7 +72,10 @@ fun FloatingPanel(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("自动点击器", color = Color.White, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                IconButton(onClick = { expanded = false }) { Icon(Icons.Default.Remove, contentDescription = "收起", tint = Color.White) }
+                IconButton(onClick = {
+                    expanded = false
+                    onExpandedChange(false)
+                }) { Icon(Icons.Default.Remove, contentDescription = "收起", tint = Color.White) }
                 IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = "关闭", tint = Color.White) }
             }
 

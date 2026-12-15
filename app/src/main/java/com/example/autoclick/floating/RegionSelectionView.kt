@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -44,6 +45,7 @@ import com.example.autoclick.model.RegionData
 @Composable
 fun RegionSelectionView(
     screenOrigin: Offset,
+    promptPosition: Offset,
     onConfirm: (RegionData) -> Unit,
     onCancel: () -> Unit
 ) {
@@ -135,73 +137,36 @@ fun RegionSelectionView(
             }
         }
 
-        // 2. 顶部操作提示
+        // 操作提示锚定到打开选择界面时的浮窗位置。
         Surface(
             modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = 48.dp),
+                .offset {
+                    IntOffset(
+                        x = (promptPosition.x - screenOrigin.x).roundToInt(),
+                        y = (promptPosition.y - screenOrigin.y).roundToInt()
+                    )
+                }
+                .padding(12.dp),
             shape = RoundedCornerShape(12.dp),
             color = Color(0xDD222222)
         ) {
-            Text(
-                text = "拖动手指，框选需要点击的区域",
-                color = Color.White,
-                fontSize = 14.sp,
-                modifier = Modifier.padding(
-                    horizontal = 18.dp,
-                    vertical = 12.dp
-                )
-            )
-        }
-
-        // 3. 底部操作栏
-        Surface(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(16.dp),
-            shape = RoundedCornerShape(16.dp),
-            color = Color(0xEE222222)
-        ) {
             Column(
-                modifier = Modifier.padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                horizontalAlignment = Alignment.Start
             ) {
+                Text("拖动手指框选区域", color = Color.White, fontSize = 14.sp)
                 if (selected != null) {
-                    Text(
-                        text = "左上角：(${selected.left}, ${selected.top})",
-                        color = Color.White,
-                        fontSize = 13.sp
-                    )
-
-                    Text(
-                        text = "右下角：(${selected.right}, ${selected.bottom})",
-                        color = Color.White,
-                        fontSize = 13.sp
-                    )
-
-                    Text(
-                        text = "区域大小：${selected.width} × ${selected.height}",
-                        color = Color(0xFF4DA3FF),
-                        fontSize = 13.sp
-                    )
-                } else {
-                    Text(
-                        text = "尚未选择区域",
-                        color = Color.LightGray,
-                        fontSize = 13.sp
-                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text("${selected.width} × ${selected.height}", color = Color(0xFF4DA3FF), fontSize = 12.sp)
                 }
-
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     TextButton(
                         onClick = onCancel,
-                        modifier = Modifier.weight(1f)
                     ) {
                         Text("取消", color = Color.White)
                     }
@@ -213,12 +178,11 @@ fun RegionSelectionView(
                         enabled = selected != null &&
                                 selected.width >= 10 &&
                                 selected.height >= 10,
-                        modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFF3488F5)
                         )
                     ) {
-                        Text("确认选择")
+                        Text("确认")
                     }
                 }
             }
